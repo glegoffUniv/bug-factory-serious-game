@@ -1,0 +1,28 @@
+(function(){
+  let state=StorageGame.load();
+  if(state){const current=Game.selectSession(state.sessionId);if(!current){state=null}else{state.index=Math.min(Math.max(0,Number(state.index)||0),current.missions.length-1);state.budget=Number.isFinite(state.budget)?state.budget:current.qaBudget;state.results=state.results||{};state.answers=state.answers||{};state.attempts=state.attempts||{};state.avatarProgress=Number.isFinite(state.avatarProgress)?state.avatarProgress:state.index;state.avatarFromIndex=Number.isFinite(state.avatarFromIndex)?state.avatarFromIndex:state.avatarProgress;state.screen=state.screen||'play'}}
+  const persist=()=>{if(state)StorageGame.save(state);UI.render(state)};
+  function selectedValues(m){if(m.type==='matching'||m.type==='pipeline')return [...document.querySelectorAll('[data-map-key]')].filter(x=>x.value).map(x=>`${x.dataset.mapKey}=${x.value}`);if(m.type==='code')return [`code=${document.getElementById('code-answer')?.value||''}`];return [...document.querySelectorAll('input[name="answer"]:checked')].map(x=>x.value)}
+  function validSelection(m,selected){if(!selected.length)return false;if(m.type==='code'&&!selected[0].replace(/^code=/,'').trim())return false;if(selected.length>(m.maxChoices??(m.items?.length||m.stages?.length||1)))return false;if((m.type==='matching'||m.type==='pipeline')&&selected.length!==(m.items?.length||m.stages?.length))return false;return Game.cost(m,selected)<=Math.min(m.budget??Infinity,state.budget)}
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;
+    if(a==='start'){const name=document.getElementById('team-name')?.value.trim()||state?.team;if(!name){document.getElementById('team-name')?.focus();return}if(!state||state.team!==name)state=StorageGame.loadSession(name,1)||Game.fresh(name,1);state.team=name;state.screen='play';persist()}
+    else if(a==='sessions'){state.screen='sessions';persist()}
+    else if(a==='home'){state.screen='home';persist()}
+    else if(a==='session'){const id=Number(b.dataset.session);if(Game.lockSessions&&id>1&&!Game.isTeacher){return}state=StorageGame.loadSession(state.team,id)||Game.fresh(state.team,id);state.screen='play';persist()}
+    else if(a==='submit'){const m=Game.mission(state),selected=selectedValues(m);if(!validSelection(m,selected)){const msg=Game.cost(m,selected)>Math.min(m.budget??Infinity,state.budget)?'La sélection dépasse le budget QA disponible.':'Complétez une sélection valide avant de continuer.';document.getElementById('submit-error')?.remove();b.insertAdjacentHTML('beforebegin',`<span id="submit-error" class="inline-note" role="alert">${msg}</span>`);return}Game.submit(state,m,selected);persist()}
+    else if(a==='next'){const mission=Game.mission(state);if(!state.results[mission.id]?.correct)return;if(Game.next(state))state.screen='complete';persist()}
+    else if(a==='retry'){const mission=Game.mission(state);Game.retry(state,mission);persist()}
+    else if(a==='next-session'){const id=Math.min(state.sessionId+1,window.SESSIONS.length);state=StorageGame.loadSession(state.team,id)||Game.fresh(state.team,id);state.screen='play';persist()}
+    else if(a==='skip'&&Game.isTeacher){if(Game.next(state))state.screen='complete';persist()}
+    else if(a==='zero'&&Game.isTeacher){const fresh=Game.fresh(state.team,state.sessionId);state={...fresh,screen:'play'};persist()}
+    else if(a==='reset'){if(confirm('Effacer toute la progression sauvegardée sur ce navigateur ?')){StorageGame.clear();state=null;UI.render(null)}}
+    else if(a==='replay'){state=Game.fresh(state.team,state.sessionId);persist()}
+    else if(a==='copy'){navigator.clipboard?.writeText(document.querySelector('.code-block')?.textContent||'')}
+  });
+  document.addEventListener('change',e=>{
+    if(!state||state.screen!=='play')return;const m=Game.mission(state);if(!m)return;
+    if(e.target.matches('input[name="answer"]')){const selected=selectedValues(m);if(selected.length>(m.maxChoices??1)){e.target.checked=false;return}const possible=selectedValues(m);if(Game.cost(m,possible)>Math.min(m.budget??Infinity,state.budget)){e.target.checked=false;return}document.querySelectorAll('.choice').forEach(c=>c.classList.toggle('selected',c.querySelector('input').checked))}
+    const selected=selectedValues(m);state.answers[m.id]=selected;StorageGame.save(state);const count=document.getElementById('choice-count');const cost=document.getElementById('choice-cost');if(count)count.textContent=selected.length;if(cost)cost.textContent=Game.cost(m,selected);document.getElementById('submit-error')?.remove();
+  });
+  UI.render(state);
+})();
