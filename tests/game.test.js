@@ -216,3 +216,12 @@ test('UI renders a 2D map, locked failure state, success state and Python editor
   const editor=render(session.missions.findIndex(m=>m.type==='code'),null);
   assert.match(editor,/textarea id="code-answer"/);assert.match(editor,/assert shipping/);
 });
+
+test('emergency funding is offered as soon as the budget cannot cover the cheapest passing plan',()=>{
+  const s=w.Game.fresh('F',4);s.index=w.Game.session(s).missions.findIndex(m=>m.id==='s4_boss');
+  const boss=w.Game.mission(s),need=w.Game.minCost(boss);
+  assert.ok(need>1);
+  s.budget=need;assert.equal(w.Game.needsFunding(s),false);
+  s.budget=need-1;assert.equal(w.Game.needsFunding(s),true);
+  s.budget=0;assert.equal(w.Game.needsFunding(s),true);
+});
