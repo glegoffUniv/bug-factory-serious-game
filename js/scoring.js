@@ -38,7 +38,7 @@
       const points=detected.reduce((n,x)=>n+(POINTS[x.severity]||0),0);
       return {correct:escaped.length===0,points,bugs:detected.length,critical,detected:detected.map(x=>x.id),escaped:escaped.map(x=>x.id),coverage:`${detected.length}/${mission.incidents.length}`};
     }
-    const expected=mission.expected||[];const got=[...selected].sort();const target=[...expected].sort();const exact=mission.requiredOnly?target.every(v=>got.includes(v)):got.length===target.length&&got.every((v,i)=>v===target[i]);
+    const expected=mission.expected||[];const got=[...selected].sort();const target=[...expected].sort();const exact=mission.requiredPlans?mission.requiredPlans.every(alts=>alts.some(pair=>pair.every(v=>got.includes(v)))):mission.requiredOnly?target.every(v=>got.includes(v)):got.length===target.length&&got.every((v,i)=>v===target[i]);
     return {correct:exact,points:exact?POINTS[mission.severity]||100:0,bugs:exact?1:0,critical:exact&&mission.severity==='critical'?1:0};
   }
   window.Scoring={pointsFor(severity){return POINTS[severity]||0},evaluate};
