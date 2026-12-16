@@ -150,13 +150,16 @@ test('export is signed, tamper-evident and its SHA-256 matches Node crypto',()=>
   const crypto=require('node:crypto');
   const E=loadExport();
   for(const s of ['','abc','Équipe Ça été ✓'])assert.equal(E.sha256(s),crypto.createHash('sha256').update(s,'utf8').digest('hex'));
-  const state={team:'T',screen:'complete',score:120,best:120,bugs:3,critical:1,budgetSpent:9,bonusSeen:['b1_01'],results:{s1_m1:{correct:true}},attempts:{s1_m1:2}};
+  const state={team:'T',sessionId:1,screen:'complete',score:120,best:120,bugs:3,critical:1,budgetSpent:9,bonusSeen:['b1_01'],results:{s1_m1:{correct:true}},attempts:{s1_m1:2}};
   const file=E.build('T',w.SESSIONS,(t,id)=>id===1?state:null);
   assert.equal(E.verify(file),true);
   const edited=JSON.parse(JSON.stringify(file));edited.data.sessions[0].score=999;
   assert.equal(E.verify(edited),false);
   const [row]=E.rows(file);assert.equal(row.passed,1);assert.equal(row.attempts,2);assert.equal(row.integrity,'valide');
   assert.match(E.csv([row]),/"Équipe";"Session"/);
+  const restored=E.states(file,w.SESSIONS);assert.equal(restored[0].score,120);
+  assert.equal(E.states(edited,w.SESSIONS),null);
+  const renamed=JSON.parse(JSON.stringify(file));renamed.data.team='X';assert.equal(E.states(renamed,w.SESSIONS),null);
 });
 
 test('every mission has a course sheet',()=>{

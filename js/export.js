@@ -24,12 +24,17 @@
     const out=[];
     for(const s of sessions){
       const st=load(team,s.id);if(!st)continue;
-      out.push({sessionId:s.id,completed:st.screen==='complete',score:st.score||0,best:st.best||0,bugs:st.bugs||0,critical:st.critical||0,budgetSpent:st.budgetSpent||0,bonusPlayed:(st.bonusSeen||[]).length,missions:s.missions.map(m=>({id:m.id,passed:Boolean(st.results?.[m.id]?.correct),attempts:st.attempts?.[m.id]||0}))});
+      out.push({sessionId:s.id,completed:st.screen==='complete',score:st.score||0,best:st.best||0,bugs:st.bugs||0,critical:st.critical||0,budgetSpent:st.budgetSpent||0,bonusPlayed:(st.bonusSeen||[]).length,missions:s.missions.map(m=>({id:m.id,passed:Boolean(st.results?.[m.id]?.correct),attempts:st.attempts?.[m.id]||0})),state:st});
     }
     const data={app:'bug-factory',version:1,team,exportedAt:new Date().toISOString(),sessions:out};
     return {data,hash:sign(data)};
   }
   const verify=file=>Boolean(file&&file.data&&typeof file.hash==='string'&&file.hash===sign(file.data));
+  function states(file,sessions){
+    if(!verify(file)||file.data.app!=='bug-factory')return null;
+    const out=(file.data.sessions||[]).map(s=>s.state).filter(st=>st&&typeof st==='object'&&st.team===file.data.team&&sessions.some(x=>x.id===st.sessionId));
+    return out.length?out:null;
+  }
   function rows(file){
     const valid=verify(file);
     return (file?.data?.sessions||[]).map(s=>({team:file.data.team,session:s.sessionId,completed:s.completed?'oui':'non',score:s.score,best:s.best,passed:s.missions.filter(m=>m.passed).length,total:s.missions.length,attempts:s.missions.reduce((n,m)=>n+m.attempts,0),budgetSpent:s.budgetSpent,bonusPlayed:s.bonusPlayed,exportedAt:file.data.exportedAt,integrity:valid?'valide':'MODIFIÉ'}));
@@ -37,5 +42,5 @@
   const HEADER=['Équipe','Session','Terminée','Score','Meilleur score','Missions réussies','Missions totales','Tentatives','Budget dépensé','Bonus joués','Exporté le','Intégrité'];
   const cell=v=>`"${String(v).replace(/"/g,'""')}"`;
   function csv(list){return '\ufeff'+[HEADER,...list.map(r=>[r.team,r.session,r.completed,r.score,r.best,r.passed,r.total,r.attempts,r.budgetSpent,r.bonusPlayed,r.exportedAt,r.integrity])].map(r=>r.map(cell).join(';')).join('\n')}
-  window.Export={sha256,build,verify,rows,csv};
+  window.Export={sha256,build,verify,states,rows,csv};
 })();

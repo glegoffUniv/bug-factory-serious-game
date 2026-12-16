@@ -28,6 +28,16 @@
     else if(a==='copy'){navigator.clipboard?.writeText(document.querySelector('.code-block')?.textContent||'')}
   });
   document.addEventListener('change',async e=>{
+    if(!e.target.matches('#import-file'))return;
+    const input=e.target,file=input.files[0];input.value='';if(!file)return;
+    let list=null;try{list=Export.states(JSON.parse(await file.text()),window.SESSIONS)}catch(_){}
+    if(!list){alert('Fichier invalide ou modifié : import impossible.');return}
+    const team=list[0].team;
+    if(window.SESSIONS.some(s=>StorageGame.loadSession(team,s.id))&&!confirm(`Une progression existe déjà pour « ${team} » sur ce navigateur. La remplacer par le fichier importé ?`))return;
+    for(const st of list){const current=Game.selectSession(st.sessionId);st.index=Math.min(Math.max(0,Number(st.index)||0),current.missions.length-1);st.results=st.results||{};st.answers=st.answers||{};st.attempts=st.attempts||{};st.screen=st.screen==='complete'?'complete':'play';StorageGame.save(st)}
+    state={...(list.find(st=>st.screen!=='complete')||list[0]),screen:'sessions'};persist();
+  });
+  document.addEventListener('change',async e=>{
     if(!e.target.matches('#grading-files'))return;
     const rows=window.GradingRows||[];
     for(const f of e.target.files){try{rows.push(...Export.rows(JSON.parse(await f.text())).map(r=>({...r,file:f.name})))}catch(_){rows.push({team:f.name,session:'',completed:'',score:'',best:'',passed:'',total:'',attempts:'',budgetSpent:'',bonusPlayed:'',exportedAt:'',integrity:'ILLISIBLE'})}}
