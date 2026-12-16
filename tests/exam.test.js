@@ -43,7 +43,8 @@ test('same seed gives the same exam, a different seed gives another one', () => 
   assert.notDeepEqual(a, c);
   const e2 = { ...exam, perStudentSeed: true };
   assert.notEqual(E.effectiveSeed(e2, 'S', { lastName: 'Dupont', firstName: 'Jean' }), E.effectiveSeed(e2, 'S', { lastName: 'Martin', firstName: 'Léa' }));
-  assert.equal(E.effectiveSeed(exam, 'S', { lastName: 'Dupont', firstName: 'Jean' }), 'S');
+  assert.equal(E.effectiveSeed(exam, 'S', { lastName: 'Dupont', firstName: 'Jean' }), 'S|dupont|jean');
+  assert.equal(E.effectiveSeed({ ...exam, perStudentSeed: false }, 'S', { lastName: 'Dupont', firstName: 'Jean' }), 'S');
 });
 
 test('equivalence classes accept any representative per class and penalise redundancy', () => {
