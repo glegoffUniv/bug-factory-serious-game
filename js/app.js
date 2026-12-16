@@ -21,7 +21,17 @@
     else if(a==='bonus-answer'){const c=document.querySelector('input[name="bonus"]:checked');if(!c)return;Game.answerBonus(state,Number(c.value));persist()}
     else if(a==='bonus-next'){state.bonusCurrent=null;state.bonusAnswer=null;persist()}
     else if(a==='bonus-back'){state.bonusCurrent=null;state.bonusAnswer=null;state.screen='play';persist()}
+    else if(a==='export'){StorageGame.save(state);const file=Export.build(state.team,window.SESSIONS,StorageGame.loadSession);const url=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=`bugfactory-${state.team.replace(/[^\w-]+/g,'_')}.json`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url)}
+    else if(a==='grading'&&Game.isTeacher){window.GradingRows=window.GradingRows||[];state.screen='grading';persist()}
+    else if(a==='grading-csv'){const url=URL.createObjectURL(new Blob([Export.csv(window.GradingRows||[])],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='bugfactory-notes.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url)}
+    else if(a==='grading-clear'){window.GradingRows=[];persist()}
     else if(a==='copy'){navigator.clipboard?.writeText(document.querySelector('.code-block')?.textContent||'')}
+  });
+  document.addEventListener('change',async e=>{
+    if(!e.target.matches('#grading-files'))return;
+    const rows=window.GradingRows||[];
+    for(const f of e.target.files){try{rows.push(...Export.rows(JSON.parse(await f.text())).map(r=>({...r,file:f.name})))}catch(_){rows.push({team:f.name,session:'',completed:'',score:'',best:'',passed:'',total:'',attempts:'',budgetSpent:'',bonusPlayed:'',exportedAt:'',integrity:'ILLISIBLE'})}}
+    window.GradingRows=rows;UI.render(state);
   });
   document.addEventListener('change',e=>{
     if(!state||state.screen!=='play')return;const m=Game.mission(state);if(!m)return;

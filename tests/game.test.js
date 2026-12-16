@@ -14,6 +14,11 @@ function loadGame(){
   return sandbox.window;
 }
 const w=loadGame();
+function loadExport(){
+  const sandbox={window:{},console};vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','js/export.js'),'utf8'),sandbox,{filename:'js/export.js'});
+  return sandbox.window.Export;
+}
 
 test('all five sessions are available and have the requested minimum mission count',()=>{
   assert.equal(w.SESSIONS.length,5);
@@ -139,6 +144,19 @@ test('bonus questions give credits and never repeat',()=>{
   for(let i=0;i<B[1].length;i++){const q=w.Game.bonusQuestion(state);assert.ok(!seen.has(q.id));seen.add(q.id);w.Game.answerBonus(state,q.a);state.bonusCurrent=null;state.bonusAnswer=null}
   assert.equal(state.budget,budget+2*B[1].length);assert.equal(w.Game.bonusQuestion(state),null);
   assert.equal(w.Game.fresh('T',1,0,state.bonusSeen).bonusSeen.length,B[1].length);
+});
+
+test('export is signed, tamper-evident and its SHA-256 matches Node crypto',()=>{
+  const crypto=require('node:crypto');
+  const E=loadExport();
+  for(const s of ['','abc','Équipe Ça été ✓'])assert.equal(E.sha256(s),crypto.createHash('sha256').update(s,'utf8').digest('hex'));
+  const state={team:'T',screen:'complete',score:120,best:120,bugs:3,critical:1,budgetSpent:9,bonusSeen:['b1_01'],results:{s1_m1:{correct:true}},attempts:{s1_m1:2}};
+  const file=E.build('T',w.SESSIONS,(t,id)=>id===1?state:null);
+  assert.equal(E.verify(file),true);
+  const edited=JSON.parse(JSON.stringify(file));edited.data.sessions[0].score=999;
+  assert.equal(E.verify(edited),false);
+  const [row]=E.rows(file);assert.equal(row.passed,1);assert.equal(row.attempts,2);assert.equal(row.integrity,'valide');
+  assert.match(E.csv([row]),/"Équipe";"Session"/);
 });
 
 test('every mission has a course sheet',()=>{
