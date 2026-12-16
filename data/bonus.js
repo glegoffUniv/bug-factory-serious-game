@@ -8,7 +8,7 @@ window.BONUS={
     {id:'b1_06',q:'Pourquoi tester aussi des cas d’erreur ?',c:['Pour allonger la suite de tests','Pour vérifier que le système réagit correctement aux entrées invalides','Parce que les cas valides sont inutiles','Pour faire échouer le build'],a:1,e:'Un système doit refuser proprement ce qui est invalide.'},
     {id:'b1_07',q:'Quelle source fait référence quand le code et le ticket métier divergent ?',c:['Le code','Le ticket métier','Le message de l’IA','Le nombre de tests'],a:1,e:'Le besoin métier est la référence, pas l’implémentation.'},
     {id:'b1_08',q:'Un budget QA limité : que faut-il privilégier ?',c:['Beaucoup de cas nominaux identiques','Des tests variés qui révèlent des comportements différents','Les cas les plus faciles à écrire','Un seul test par fonction, au hasard'],a:1,e:'Chaque test doit apporter une information nouvelle.'},
-    {id:'b1_09',q:'Pour une règle « âge de 18 à 65 inclus », quelles valeurs testent les deux bornes basses de façon pertinente ?',c:['17 et 18','18 et 65','30 et 40','0 et 100'],a:0,e:'17 (invalide) et 18 (valide) encadrent la borne basse.'},
+    {id:'b1_09',q:'Pour une règle « âge de 18 à 65 inclus », quelles valeurs encadrent correctement la borne basse ?',c:['17 et 18','18 et 65','30 et 40','0 et 100'],a:0,e:'17 (invalide) et 18 (valide) encadrent la borne basse.'},
     {id:'b1_10',q:'Deux tests vérifient la même classe d’équivalence avec le même résultat attendu. Ils sont…',c:['Indispensables','Plutôt redondants','Toujours faux','Des tests d’intégration'],a:1,e:'Ils couvrent le même comportement ; un seul suffit pour commencer.'}
   ],
   2:[

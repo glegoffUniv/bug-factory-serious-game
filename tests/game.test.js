@@ -77,11 +77,11 @@ test('matching and pipeline test costs are read from selected options',()=>{
 
 test('strategy scoring reports detected and escaped defects within budget',()=>{
   const s=w.Game.fresh('Team QA',4),m=w.Game.session(s).missions.find(x=>x.type==='strategy');
-  const selected=['data','integration','api','monitor'];
-  assert.equal(w.Game.cost(m,selected),13);
+  const selected=['data','integration','api','e2e'];
+  assert.equal(w.Game.cost(m,selected),18);
   const result=w.Game.submit(s,m,selected);
   assert.equal(result.bugs,7);assert.equal(result.critical,3);assert.deepEqual(Array.from(result.escaped),['format']);
-  assert.equal(s.budgetSpent,13);assert.ok(s.budget>=0);
+  assert.equal(s.budgetSpent,18);assert.ok(s.budget>=0);
 });
 
 test('ordinary scoring rejects a plausible but wrong answer',()=>{
@@ -91,8 +91,8 @@ test('ordinary scoring rejects a plausible but wrong answer',()=>{
 
 test('the documented low-cost release plan detects seven defects and all critical ones',()=>{
   const m=w.Game.selectSession(4).missions.find(x=>x.type==='strategy');
-  const plan=['data','integration','api','monitor'];
-  assert.equal(w.Game.cost(m,plan),13);
+  const plan=['data','integration','api','e2e'];
+  assert.equal(w.Game.cost(m,plan),18);
   const result=w.Scoring.evaluate(m,plan);
   assert.equal(result.bugs,7);assert.equal(result.critical,3);assert.deepEqual(Array.from(result.escaped),['format']);
 });
