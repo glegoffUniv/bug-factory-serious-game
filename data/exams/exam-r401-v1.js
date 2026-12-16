@@ -7,7 +7,7 @@ window.EXAMS['R4.01-tests-v1']={
   durationMinutes:45,
   warnMinutes:5,
   defaultSeed:'R401-G1-A',
-  perStudentSeed:false,
+  perStudentSeed:true,
   shuffleQuestions:true,
   showScoreAtEnd:false,
   allowBackNavigation:true,

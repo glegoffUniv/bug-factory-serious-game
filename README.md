@@ -50,7 +50,7 @@ Budget QA à 0 : une question de révision (banque `data/bonus.js`, notions déj
 
 ### Mode examen
 - Configuration dans `data/exams/exam-r401-v1.js` (durée, sections, `showScoreAtEnd`, `allowBackNavigation`, barème `scoring.wrongPenalty`) ; questions dans `data/exambank.js` (gabarits paramétrables : seuils, unités, valeurs).
-- Une seed (`R401-G2-A`) détermine variantes, ordre des questions et des réponses : même seed = même examen.
+- Une seed (`R401-G2-A`) détermine variantes, ordre des questions et des réponses : même seed et même élève = même examen. Avec `perStudentSeed:true` (défaut), la seed effective inclut aussi nom et prénom : chaque élève a donc un sujet différent, reproductible pour la correction.
 - Timer persistant (localStorage), alerte à 5 min, soumission automatique à 0.
 - Barème partiel : +1 par bonne proposition, −0,25 par mauvaise, minimum 0 ; les questions « classes d'équivalence » acceptent tout représentant valide.
 - Export : fichier JSON (`Télécharger le résultat`) et code `BF-<seed>-<note>-<max>`.
