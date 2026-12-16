@@ -54,7 +54,7 @@ Budget QA à 0 : une question de révision (banque `data/bonus.js`, notions déj
 - Timer persistant (localStorage), alerte à 5 min, soumission automatique à 0.
 - Barème partiel : +1 par bonne proposition, −0,25 par mauvaise, minimum 0 ; les questions « classes d'équivalence » acceptent tout représentant valide.
 - Export : fichier JSON (`Télécharger le résultat`) et code `BF-<seed>-<note>-<max>`.
-- Ajouter un examen : créer un fichier dans `data/exams/`, l'enregistrer dans `window.EXAMS` et l'ajouter à `index.html`. Les sections (`section`) permettront d'ajouter plus tard Unix/Batch ou Orchestration.
+- Ajouter un examen : créer un fichier dans `data/exams/`, l'enregistrer dans `window.EXAMS` et l'ajouter à `index.html`.
 
 ### Limites
 - Tout est stocké dans le `localStorage` du navigateur ; il n'y a ni backend ni authentification.
