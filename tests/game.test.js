@@ -19,6 +19,23 @@ function loadExport(){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','js/export.js'),'utf8'),sandbox,{filename:'js/export.js'});
   return sandbox.window.Export;
 }
+function loadRevision(){
+  const sandbox={window:{BONUS:w.BONUS},console};vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','js/revision.js'),'utf8'),sandbox,{filename:'js/revision.js'});
+  return sandbox.window.Revision;
+}
+
+test('revision quiz shuffles answers, scores them and replays mistakes',()=>{
+  const R=loadRevision();R.start(1);
+  assert.equal(R.quiz.items.length,w.BONUS[1].length);
+  const original=Object.fromEntries(w.BONUS[1].map(q=>[q.id,q]));
+  for(const item of R.quiz.items){const o=original[item.id];assert.equal(item.c[item.a],o.c[o.a])}
+  R.answer(R.current().a);R.next();R.answer((R.current().a+1)%R.current().c.length);R.next();
+  const sc=R.score();assert.equal(sc.good,1);assert.equal(sc.total,w.BONUS[1].length);assert.equal(R.wrong().length,1);
+  while(R.current()){R.answer(R.current().a);R.next()}
+  R.retryWrong();assert.equal(R.quiz.items.length,1);
+  R.start('all');assert.equal(R.quiz.items.length,Object.values(w.BONUS).flat().length);
+});
 
 test('all five sessions are available and have the requested minimum mission count',()=>{
   assert.equal(w.SESSIONS.length,5);

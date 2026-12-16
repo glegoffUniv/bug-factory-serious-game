@@ -25,6 +25,14 @@
     else if(a==='grading'&&Game.isTeacher){window.GradingRows=window.GradingRows||[];state.screen='grading';persist()}
     else if(a==='grading-csv'){const url=URL.createObjectURL(new Blob([Export.csv(window.GradingRows||[])],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='bugfactory-notes.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url)}
     else if(a==='grading-clear'){window.GradingRows=[];persist()}
+    else if(a==='revision'){Revision.active=true;Revision.reset();persist()}
+    else if(a==='rev-start'){const v=document.getElementById('rev-scope')?.value||'all';Revision.start(v==='all'?'all':Number(v));persist()}
+    else if(a==='rev-answer'){const c=document.querySelector('input[name="rev"]:checked');if(!c)return;Revision.answer(Number(c.value));persist()}
+    else if(a==='rev-next'){Revision.next();persist()}
+    else if(a==='rev-retry'){Revision.retryWrong();persist()}
+    else if(a==='rev-new'){Revision.reset();persist()}
+    else if(a==='rev-exit'){Revision.exit();persist()}
+    else if(a==='logout'){StorageGame.logout();state=null;Revision.exit();UI.render(null)}
     else if(a==='copy'){navigator.clipboard?.writeText(document.querySelector('.code-block')?.textContent||'')}
   });
   document.addEventListener('change',async e=>{
