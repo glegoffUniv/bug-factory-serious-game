@@ -7,7 +7,7 @@ const vm = require('node:vm');
 function loadGame(){
   const sandbox={window:{},location:{search:''},URLSearchParams,StorageGame:{clear(){}},console};
   vm.createContext(sandbox);
-  for(const file of ['data/session1.js','data/session2.js','data/session3.js','data/session4.js','data/session5.js','data/bonus.js','data/course.js','js/scoring.js','js/game.js']){
+  for(const file of ['data/session1.js','data/session2.js','data/session3.js','data/session4.js','data/session5.js','data/bonus.js','data/course.js','js/modes.js','js/scoring.js','js/game.js']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),sandbox,{filename:file});
     if(file==='js/scoring.js')sandbox.Scoring=sandbox.window.Scoring;
   }
@@ -154,13 +154,30 @@ test('data-module Python and SQL exercises are checked by their constrained loca
   assert.equal(w.Scoring.evaluate(sql,['code=SELECT category, COUNT(*) FROM products GROUP BY category;']).correct,false);
 });
 
-test('bonus questions give credits and never repeat',()=>{
+test('emergency funding gives +2 QA per correct answer, never repeats, never penalises and is capped per session',()=>{
   const B=w.BONUS;
   for(const id of [1,2,3,4,5]){assert.ok(B[id].length>=10);for(const q of B[id])assert.ok(q.a>=0&&q.a<q.c.length)}
   const state=w.Game.fresh('T',1);const budget=state.budget;const seen=new Set();
-  for(let i=0;i<B[1].length;i++){const q=w.Game.bonusQuestion(state);assert.ok(!seen.has(q.id));seen.add(q.id);w.Game.answerBonus(state,q.a);state.bonusCurrent=null;state.bonusAnswer=null}
-  assert.equal(state.budget,budget+2*B[1].length);assert.equal(w.Game.bonusQuestion(state),null);
-  assert.equal(w.Game.fresh('T',1,0,state.bonusSeen).bonusSeen.length,B[1].length);
+  assert.equal(w.Game.recoveryLeft(state),3);
+  const wrongQ=w.Game.bonusQuestion(state);seen.add(wrongQ.id);w.Game.answerBonus(state,(wrongQ.a+1)%wrongQ.c.length);
+  assert.equal(state.budget,budget);assert.equal(state.recovered,0);assert.equal(w.Game.recoveryLeft(state),3);
+  state.bonusCurrent=null;state.bonusAnswer=null;
+  for(let i=0;i<3;i++){const q=w.Game.bonusQuestion(state);assert.ok(!seen.has(q.id));seen.add(q.id);w.Game.answerBonus(state,q.a);state.bonusCurrent=null;state.bonusAnswer=null}
+  assert.equal(state.budget,budget+6);assert.equal(state.recovered,3);assert.equal(state.recoveredCredits,6);
+  assert.equal(w.Game.recoveryLeft(state),0);assert.equal(w.Game.bonusQuestion(state),null);
+  assert.equal(w.Game.fresh('T',1,0,state.bonusSeen).bonusSeen.length,4);assert.equal(w.Game.fresh('T',1).recovered,0);
+});
+
+test('challenge mode limits attempts and recoveries; exam mode allows no recovery',()=>{
+  w.Game.currentMode='challenge';
+  const s=w.Game.fresh('C',1),m=w.Game.mission(s);
+  assert.equal(w.Game.recoveryLeft(s),1);
+  const r1=w.Game.submit(s,m,['__wrong__']);assert.equal(r1.locked,false);assert.equal(r1.max,2);
+  w.Game.retry(s,m);const r2=w.Game.submit(s,m,['__wrong__']);assert.equal(r2.locked,true);
+  w.Game.currentMode='learn';
+  const l=w.Game.fresh('L',1),lr=w.Game.submit(l,w.Game.mission(l),['__wrong__']);assert.equal(lr.locked,false);
+  w.Game.currentMode='exam';assert.equal(w.Game.recoveryLeft(w.Game.fresh('E',1)),0);
+  w.Game.currentMode='learn';
 });
 
 test('export is signed, tamper-evident and its SHA-256 matches Node crypto',()=>{

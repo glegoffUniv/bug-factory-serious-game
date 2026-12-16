@@ -33,6 +33,34 @@ Chaque séance comprend plusieurs missions, un feedback pédagogique et une cart
 
 Le mode enseignant est activable avec `?teacher=1`. Il révèle les réponses attendues après validation, permet de passer une mission et de remettre le score de la session à zéro. Ce mode est une aide d’interface, pas une fonctionnalité sécurisée. La mission terminale de session 2 propose d’écrire une assertion Python/pytest; son résultat est évalué à partir du comportement attendu. Une assertion simple en syntaxe pytest ou unittest est acceptée avec des noms de variables libres; aucun interpréteur Python n’est embarqué.
 
+## Modes et URLs
+
+| Mode | URL | Description |
+|---|---|---|
+| Learn | `/` | Mode pédagogique : feedback complet, réessais illimités, cours ouvert, jusqu'à 3 récupérations QA par session |
+| Challenge | `?mode=challenge` (ou choix sur l'accueil) | Feedback court, 2 tentatives par mission, cours fermé, 1 récupération QA |
+| Exam | `?exam=1` (option `&seed=R401-G2-A`) | Contrôle chronométré, sans feedback ni réessai ni récupération |
+| Teacher (jeu) | `?teacher=1` | Correction des exports élèves |
+| Teacher (examen) | `?exam=1&teacher=1` | Choix de l'examen et de la seed, prévisualisation avec réponses, test du barème, réinitialisation locale |
+
+Les limites par mode sont dans `js/modes.js`.
+
+### Emergency QA Funding
+Budget QA à 0 : une question de révision (banque `data/bonus.js`, notions déjà vues) donne +2 crédits si la réponse est bonne ; une erreur ne coûte rien. Le score final affiche budget initial, crédits récupérés et budget utilisé.
+
+### Mode examen
+- Configuration dans `data/exams/exam-r401-v1.js` (durée, sections, `showScoreAtEnd`, `allowBackNavigation`, barème `scoring.wrongPenalty`) ; questions dans `data/exambank.js` (gabarits paramétrables : seuils, unités, valeurs).
+- Une seed (`R401-G2-A`) détermine variantes, ordre des questions et des réponses : même seed = même examen.
+- Timer persistant (localStorage), alerte à 5 min, soumission automatique à 0.
+- Barème partiel : +1 par bonne proposition, −0,25 par mauvaise, minimum 0 ; les questions « classes d'équivalence » acceptent tout représentant valide.
+- Export : fichier JSON (`Télécharger le résultat`) et code `BF-<seed>-<note>-<max>`.
+- Ajouter un examen : créer un fichier dans `data/exams/`, l'enregistrer dans `window.EXAMS` et l'ajouter à `index.html`. Les sections (`section`) permettront d'ajouter plus tard Unix/Batch ou Orchestration.
+
+### Limites
+- Tout est stocké dans le `localStorage` du navigateur ; il n'y a ni backend ni authentification.
+- Le mode examen sans backend n'est pas conçu comme un dispositif anti-fraude sécurisé : un étudiant avancé peut modifier le JavaScript ou le stockage local. Le hash d'intégrité détecte seulement une modification simple du fichier.
+- Usage prévu : examen surveillé en salle.
+
 ## Développement et publication
 
 Le jeu est écrit en HTML, CSS et JavaScript natifs, sans backend, framework, base de données ou dépendance de production. Le contenu pédagogique est séparé du moteur :
