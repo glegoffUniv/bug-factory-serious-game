@@ -78,6 +78,8 @@ test('S1_M3 and S1_M4 accept every pedagogically valid combination', () => {
   const m2 = g.SESSIONS[0].missions.find(m => m.id === 's1_m2');
   assert.equal(g.Scoring.evaluate(m2, ['p4999', 'p50', 'p5001']).correct, true);
   assert.equal(g.Scoring.evaluate(m2, ['p4999']).correct, false);
+  assert.equal(g.Scoring.evaluate(m2, ['p50']).correct, false);
+  assert.equal(g.Scoring.evaluate(m2, ['p0', 'p50', 'p100']).correct, false);
 });
 
 test('timer survives a reload and the exam is submitted automatically at zero', () => {
