@@ -7,7 +7,7 @@ const vm = require('node:vm');
 function loadGame(){
   const sandbox={window:{},location:{search:''},URLSearchParams,StorageGame:{clear(){}},console};
   vm.createContext(sandbox);
-  for(const file of ['data/session1.js','data/session2.js','data/session3.js','data/session4.js','data/session5.js','js/scoring.js','js/game.js']){
+  for(const file of ['data/session1.js','data/session2.js','data/session3.js','data/session4.js','data/session5.js','data/bonus.js','data/course.js','js/scoring.js','js/game.js']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),sandbox,{filename:file});
     if(file==='js/scoring.js')sandbox.Scoring=sandbox.window.Scoring;
   }
@@ -132,11 +132,24 @@ test('data-module Python and SQL exercises are checked by their constrained loca
   assert.equal(w.Scoring.evaluate(sql,['code=SELECT category, COUNT(*) FROM products GROUP BY category;']).correct,false);
 });
 
+test('bonus questions give credits and never repeat',()=>{
+  const B=w.BONUS;
+  for(const id of [1,2,3,4,5]){assert.ok(B[id].length>=10);for(const q of B[id])assert.ok(q.a>=0&&q.a<q.c.length)}
+  const state=w.Game.fresh('T',1);const budget=state.budget;const seen=new Set();
+  for(let i=0;i<B[1].length;i++){const q=w.Game.bonusQuestion(state);assert.ok(!seen.has(q.id));seen.add(q.id);w.Game.answerBonus(state,q.a);state.bonusCurrent=null;state.bonusAnswer=null}
+  assert.equal(state.budget,budget+2*B[1].length);assert.equal(w.Game.bonusQuestion(state),null);
+  assert.equal(w.Game.fresh('T',1,0,state.bonusSeen).bonusSeen.length,B[1].length);
+});
+
+test('every mission has a course sheet',()=>{
+  for(const s of w.SESSIONS)for(const m of s.missions){const c=w.COURSE[m.id];assert.ok(c&&c.t&&c.p.length,m.id)}
+});
+
 test('UI renders a 2D map, locked failure state, success state and Python editor',()=>{
   const session=w.Game.selectSession(2);
   function render(index,result){
     const app={innerHTML:''},header={textContent:''};
-    const sandbox={window:{SESSIONS:w.SESSIONS},document:{getElementById:id=>id==='app'?app:header},Game:{isTeacher:false,session:()=>session,mission:state=>session.missions[state.index],cost:()=>0}};
+    const sandbox={window:{SESSIONS:w.SESSIONS},document:{getElementById:id=>id==='app'?app:header},Game:{isTeacher:false,session:()=>session,mission:state=>session.missions[state.index],cost:()=>0,bonusLeft:()=>[]}};
     vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','js/ui.js'),'utf8'),sandbox);
     const mission=session.missions[index],state={team:'Team QA',sessionId:2,index,score:0,budget:24,bugs:0,critical:0,budgetSpent:0,results:result?{[mission.id]:result}:{},answers:{},avatarProgress:result?.correct?index+1:index,avatarFromIndex:index,screen:'play'};
     sandbox.window.UI.render(state);return app.innerHTML;

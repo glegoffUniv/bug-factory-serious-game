@@ -14,9 +14,13 @@
     else if(a==='retry'){const mission=Game.mission(state);Game.retry(state,mission);persist()}
     else if(a==='next-session'){const id=Math.min(state.sessionId+1,window.SESSIONS.length);state=StorageGame.loadSession(state.team,id)||Game.fresh(state.team,id);state.screen='play';persist()}
     else if(a==='skip'&&Game.isTeacher){if(Game.next(state))state.screen='complete';persist()}
-    else if(a==='zero'&&Game.isTeacher){const fresh=Game.fresh(state.team,state.sessionId);state={...fresh,screen:'play'};persist()}
+    else if(a==='zero'&&Game.isTeacher){const fresh=Game.fresh(state.team,state.sessionId,state.best||0,state.bonusSeen||[]);state={...fresh,screen:'play'};persist()}
     else if(a==='reset'){if(confirm('Effacer toute la progression sauvegardée sur ce navigateur ?')){StorageGame.clear();state=null;UI.render(null)}}
-    else if(a==='replay'){state=Game.fresh(state.team,state.sessionId);persist()}
+    else if(a==='replay'){if(state.budget>0&&!confirm('Recommencer cette session ? Votre meilleur score terminé est conservé.'))return;state=Game.fresh(state.team,state.sessionId,state.best||0,state.bonusSeen||[]);persist()}
+    else if(a==='bonus'){state.screen='bonus';persist()}
+    else if(a==='bonus-answer'){const c=document.querySelector('input[name="bonus"]:checked');if(!c)return;Game.answerBonus(state,Number(c.value));persist()}
+    else if(a==='bonus-next'){state.bonusCurrent=null;state.bonusAnswer=null;persist()}
+    else if(a==='bonus-back'){state.bonusCurrent=null;state.bonusAnswer=null;state.screen='play';persist()}
     else if(a==='copy'){navigator.clipboard?.writeText(document.querySelector('.code-block')?.textContent||'')}
   });
   document.addEventListener('change',e=>{
